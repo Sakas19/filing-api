@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { SecClientService } from '../sec/sec-client/sec-client.service';
 import { CompaniesService } from '../companies/companies.service';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { FilingQueryDto } from './dto/filing-query.dto';
+
 
 @Injectable()
 export class FilingsService {
@@ -9,12 +11,21 @@ export class FilingsService {
     private readonly secClient: SecClientService,
     private readonly companiesService: CompaniesService,
   ) {}
-  async getCompanyFilings(ticker: string) {
+async getCompanyFilings(
+  ticker: string,
+  query: FilingQueryDto,
+) {
   const company = this.companiesService.findByTicker(ticker);
 
   if (!company) {
     throw new NotFoundException(
       `Company with ticker ${ticker} not found`,
+    );
+  }
+
+  if (query.from && query.to && query.from > query.to) {
+    throw new BadRequestException(
+      'Start date cannot be later than end date',
     );
   }
 
@@ -24,10 +35,10 @@ export class FilingsService {
 
   const recent = submissions.filings.recent;
 
-  return recent.accessionNumber
+  const filings = recent.accessionNumber
     .map((accessionNumber, index) => {
       const accessionPath = accessionNumber.replace(/-/g, '');
-      const archiveCik = Number(company.cik);
+      const archiveCik = company.cik.replace(/^0+/, '');
 
       return {
         formType: recent.form[index],
@@ -37,6 +48,33 @@ export class FilingsService {
         documentUrl: `https://www.sec.gov/Archives/edgar/data/${archiveCik}/${accessionPath}/${recent.primaryDocument[index]}`,
       };
     })
-    .sort((a, b) => b.filingDate.localeCompare(a.filingDate));
- }
+    .filter((filing) =>
+      !query.formType || filing.formType === query.formType,
+    )
+    .filter((filing) =>
+      !query.from || filing.filingDate >= query.from,
+    )
+    .filter((filing) =>
+      !query.to || filing.filingDate <= query.to,
+    )
+    .sort((a, b) =>
+      b.filingDate.localeCompare(a.filingDate),
+    );
+
+  const total = filings.length;
+  const limit = query.limit ?? 20;
+  const offset = query.offset ?? 0;
+
+  const data = filings.slice(offset, offset + limit);
+
+  return {
+    data,
+    pagination: {
+      limit,
+      offset,
+      total,
+      hasMore: offset + data.length < total,
+    },
+  };
+}
 }
