@@ -77,3 +77,14 @@ src/
 ```
 The `sec` module is the only place that knows about EDGAR. The other modules use
 our own `Filing` type, so EDGAR's format is hidden from API customers.
+
+## Limitations & Future Improvements
+
+The following improvements are potential next steps and are not part of the current implementation:
+
+**Extended filing history:** Retrieve older SEC filings using additional submission-history files.
+**Automated testing:** Add unit tests for data mapping, filtering, pagination, and accession number lookups, along with integration tests using a mocked SEC client.
+**Improved resilience:** Introduce bounded retries and exponential backoff to handle temporary SEC API failures.
+**Caching strategy:** Evaluate caching options and define an appropriate refresh strategy if caching is introduced.
+**API documentation:** Add OpenAPI/Swagger documentation and API versioning to support future external consumers.
+**Pagination improvements:** Consider cursor-based pagination if consistent traversal is needed while new filings are being added.
