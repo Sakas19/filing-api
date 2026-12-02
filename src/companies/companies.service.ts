@@ -22,4 +22,7 @@ export class CompaniesService {
       (company) => company.ticker === ticker.toUpperCase(),
     );
   }
+    findAll(): Company[] {
+    return [...this.companies];
+  }
 }

@@ -77,4 +77,37 @@ async getCompanyFilings(
     },
   };
 }
+async getFilingByAccessionNumber(
+  accessionNumber: string,
+) {
+  for (const company of this.companiesService.findAll()) {
+    const submissions = await this.secClient.getCompanySubmissions(
+      company.cik,
+    );
+
+    const recent = submissions.filings.recent;
+
+    const filingIndex = recent.accessionNumber.findIndex(
+      (number) => number === accessionNumber,
+    );
+
+    if (filingIndex !== -1) {
+      const accessionPath = accessionNumber.replace(/-/g, '');
+      const archiveCik = company.cik.replace(/^0+/, '');
+
+      return {
+        formType: recent.form[filingIndex],
+        filingDate: recent.filingDate[filingIndex],
+        reportDate: recent.reportDate[filingIndex] || null,
+        accessionNumber,
+        documentUrl: `https://www.sec.gov/Archives/edgar/data/${archiveCik}/${accessionPath}/${recent.primaryDocument[filingIndex]}`,
+      };
+    }
+  }
+
+  throw new NotFoundException(
+    `Filing with accession number ${accessionNumber} not found`,
+  );
+  }
 }
+

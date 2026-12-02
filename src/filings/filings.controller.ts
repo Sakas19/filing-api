@@ -1,19 +1,28 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller,Get,Param,Query} from '@nestjs/common';
+
 import { FilingsService } from './filings.service';
-import { Query } from '@nestjs/common';
 import { FilingQueryDto } from './dto/filing-query.dto';
 
-@Controller('companies/:ticker/filings')
+@Controller()
 export class FilingsController {
   constructor(
     private readonly filingsService: FilingsService,
   ) {}
 
-@Get()
-findAll(
-  @Param('ticker') ticker: string,
-  @Query() query: FilingQueryDto,
-) {
-  return this.filingsService.getCompanyFilings(ticker, query);
-}
+  @Get('companies/:ticker/filings')
+  findAll(
+    @Param('ticker') ticker: string,
+    @Query() query: FilingQueryDto,
+  ) {
+    return this.filingsService.getCompanyFilings(ticker, query);
+  }
+
+  @Get('filings/:accessionNumber')
+  findOne(
+    @Param('accessionNumber') accessionNumber: string,
+  ) {
+    return this.filingsService.getFilingByAccessionNumber(
+      accessionNumber,
+    );
+  }
 }
