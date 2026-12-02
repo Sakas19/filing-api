@@ -1,98 +1,79 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Filings API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A small read-only REST API that exposes SEC filings from EDGAR for Apple, Meta,
+Alphabet, Amazon, Netflix and Goldman Sachs. Built with TypeScript and NestJS.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Requirements
+- Node.js 18+ (uses the built-in `fetch`)
+- npm
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
+## Setup and run
 ```bash
-$ npm install
+npm install
+cp .env.example .env     # set SEC_USER_AGENT="Your Name your.email@example.com"
+npm run start:dev        # runs on http://localhost:3000
+```
+The SEC requires a `User-Agent` that identifies you, so set it before running.
+
+## Endpoints
+
+### Look up a company
+`GET /companies/:ticker`
+```bash
+curl http://localhost:3000/companies/AAPL
 ```
 
-## Compile and run the project
+### List filings (newest first, filtered, paginated)
+`GET /companies/:ticker/filings`
+
+| Param  | Description                        | Default |
+|--------|------------------------------------|---------|
+| form   | Form type, e.g. `10-K`, `8-K`      | all     |
+| from   | Filing date from (`YYYY-MM-DD`)    | none    |
+| to     | Filing date to (`YYYY-MM-DD`)      | none    |
+| limit  | Page size (max 100)                | 20      |
+| offset | Number of items to skip            | 0       |
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+curl "http://localhost:3000/companies/AAPL/filings?form=10-K&from=2022-01-01&limit=5"
+```
+Response:
+```json
+{
+  "data": [
+    {
+      "formType": "10-K",
+      "filingDate": "2024-11-01",
+      "reportDate": "2024-09-28",
+      "accessionNumber": "0000320193-24-000123",
+      "documentUrl": "https://www.sec.gov/Archives/edgar/data/320193/..."
+    }
+  ],
+  "total": 12,
+  "limit": 5,
+  "offset": 0
+}
 ```
 
-## Run tests
-
+### Get one filing
+`GET /filings/:accessionNumber`
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+curl http://localhost:3000/filings/0000320193-24-000123
 ```
 
-## Deployment
+## Errors
+| Status | When                                         |
+|--------|----------------------------------------------|
+| 400    | Invalid date, `from` after `to`, bad `limit` |
+| 404    | Unknown ticker or accession number           |
+| 502    | SEC EDGAR request failed                     |
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+## Project structure
 ```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+src/
+  sec/        EDGAR client: fetch, parse, cache
+  companies/  Ticker lookup
+  filings/    Public filings endpoints, filtering, pagination
+```
+The `sec` module is the only place that knows about EDGAR. The other modules use
+our own `Filing` type, so EDGAR's format is hidden from API customers.
